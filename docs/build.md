@@ -1,4 +1,73 @@
-Then GCORE should combine **all four computational paradigms** into one platform:
+## **GCORE 0.3 — Linear Engine**
+
+I’m implementing the CPU reference engine first. It will establish the tensor semantics and numerical correctness that later CUDA kernels must match.
+
+The first operator set is deliberately small: **tensor descriptors, matrix multiplication, elementwise addition and ReLU**. The initial implementation uses contiguous `float32` tensors; it will not pretend to support arbitrary data types or GPU memory before those features exist.One repository-state change needs noting: GitHub now reports that PR #2 was merged by the repository owner after the previous inspection. I did not issue a merge action. I’m checking the resulting `main` and feature-branch states separately so the Linear Engine work is not accidentally mixed into or overwritten by that merge.
+
+## **Execution result — GCORE 0.3 Linear Engine**
+
+Implemented and merged to main by repository owner
+
+The following implementation is now present in `auraecosystem/GCORE`:
+
+| Component             | Implementation                                       |
+| --------------------- | ---------------------------------------------------- |
+| Tensor descriptors    | Shape, contiguous strides and element count          |
+| Tensor storage        | Owned host-side `float32` tensors                    |
+| Matrix multiplication | Rank-2 CPU implementation                            |
+| Elementwise addition  | Same-shape tensor addition                           |
+| ReLU                  | Elementwise activation                               |
+| Error handling        | Invalid shapes, dimensions, pointers and allocations |
+| Tests                 | Numerical correctness and invalid-input coverage     |
+
+### **Validation**
+
+**Local C++ compilation**
+
+Passed
+
+GNU C++ 14.2.0 · C++17 · `-Wall -Wextra -Wpedantic -Werror`
+
+**Linear test suite**
+
+Passed
+
+Matrix multiplication, addition, ReLU, tensor descriptors and invalid-input tests.
+
+**GitHub Actions**
+
+Checkout issue
+
+Runner checkout failures prevented the full CMake/CTest workflow from completing. No successful CI result is claimed.
+
+**CUDA/GPU execution**
+
+Not tested
+
+No GPU compilation or hardware benchmark was performed.
+
+### **Repository**
+
+- [GCORE repository](https://github.com/auraecosystem/GCORE?utm_source=chatgpt.com)
+- [PR #3 — Linear CPU reference engine](https://github.com/auraecosystem/GCORE/pull/3?utm_source=chatgpt.com)
+- [Host CI workflow](https://github.com/auraecosystem/GCORE/actions?utm_source=chatgpt.com)
+
+PR #3 was merged by the repository owner. The working branch has also been synchronized with the resulting `main`; the remaining branch-only change is the CMake version bump.
+
+## **Next execution target: GCORE 0.4**
+
+The next step should connect the numerical engine to the actual hybrid execution architecture:
+
+1. **Tensor–IR integration:** represent linear operators as executable GCORE-IR operations.
+2. **Memory abstraction:** host/device allocation, ownership, transfer and synchronization.
+3. **Backend execution interface:** dispatch the same operation through CPU or CUDA.
+4. **CUDA linear kernels:** matrix multiplication, addition and activation.
+5. **Numerical parity:** compare CPU and GPU results within defined tolerances.
+6. **Hybrid neural layer:** build a neural dense layer from GCORE linear operations.
+
+The key milestone is that a single GCORE computational graph can execute on CPU or GPU without the application having to rewrite its workload for CUDA.
+
+That is how GCORE moves from a CPU numerical library into a genuine heterogeneous computational platform.
 
 1. **Linear computation** — matrix algebra, vectors, tensors, numerical methods and optimization.
 2. **Neural computation** — neural networks, deep learning, model training, inference and autodifferentiation.
