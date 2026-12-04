@@ -16,6 +16,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(gcore_core
     src/runtime/runtime.cpp
     src/ir/graph.cpp
+    src/linear/tensor.cpp
+    src/linear/ops.cpp
 )
 add_library(GCORE::core ALIAS gcore_core)
 
