@@ -1,0 +1,22 @@
+# CMake
+/build/
+/cmake-build-*/
+
+# Compiled outputs
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dll
+*.dylib
+*.exe
+
+# CUDA artifacts
+*.cubin
+*.ptx
+*.fatbin
+
+# IDE and editor
+.vscode/
+.idea/
