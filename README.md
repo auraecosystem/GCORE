@@ -17,11 +17,12 @@ CUDA is an initial NVIDIA GPU backend, not the definition of GCORE. Public core 
 - [x] C++17 host runtime and backend lifecycle boundary.
 - [x] Typed GCORE-IR graph with linear, neural, symbolic, and general engine domains.
 - [x] Graph dependency, value-reference, and shape metadata validation.
-- [x] CMake and CTest host test targets.
 - [x] Float32 tensor descriptors with contiguous row-major strides.
 - [x] CPU reference matrix multiplication, elementwise addition, and ReLU.
 - [x] CPU GCORE-IR executor for linear matmul, add, and relu operations.
-- [x] Graph input binding, runtime shape checks, intermediate value materialization, and failure-safe output publication.
+- [x] Backend-neutral executor interface with a CPU reference implementation.
+- [x] Move-only RAII memory buffers and aligned host memory resource.
+- [ ] Device memory resources and asynchronous transfer semantics.
 - [ ] Neural model and operator subsystem.
 - [ ] Symbolic expression engine.
 - [ ] Computational object catalog and persistent storage.
@@ -29,16 +30,12 @@ CUDA is an initial NVIDIA GPU backend, not the definition of GCORE. Public core 
 - [ ] CUDA backend and GPU execution.
 - [ ] GQL query language.
 
-See docs/architecture.md for the architecture and docs/roadmap.md for staged milestones.
-
 ## Build and test
 
-Requirements:
-- CMake 3.24 or newer
-- C++17-compatible compiler
+Requirements: CMake 3.24 or newer and a C++17-compatible compiler.
 
 ```bash
-cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF
+cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF -DGCORE_BUILD_TESTS=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```

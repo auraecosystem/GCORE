@@ -17,3 +17,8 @@ add_executable(gcore_cpu_executor_tests execution/cpu_executor_tests.cpp)
 target_link_libraries(gcore_cpu_executor_tests PRIVATE GCORE::core)
 target_compile_features(gcore_cpu_executor_tests PRIVATE cxx_std_17)
 add_test(NAME gcore_cpu_executor_tests COMMAND gcore_cpu_executor_tests)
+
+add_executable(gcore_memory_resource_tests memory/memory_resource_tests.cpp)
+target_link_libraries(gcore_memory_resource_tests PRIVATE GCORE::core)
+target_compile_features(gcore_memory_resource_tests PRIVATE cxx_std_17)
+add_test(NAME gcore_memory_resource_tests COMMAND gcore_memory_resource_tests)
