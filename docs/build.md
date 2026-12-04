@@ -821,4 +821,61 @@ One computational environment for AI, scientific computing, numerical mathematic
 
 My strongest recommendation: make **GCORE-IR + the computational database catalog + the hybrid execution planner** the three foundational inventions. The individual engines can evolve independently, but these three components will make them one coherent platform.
 
-The existing CUDA pipeline benchmark then becomes an early hardware execution component of GCORE—not the identity of the project.
+I inspected the current GCORE repository before making changes. The CUDA pipeline benchmark is on main, while the earlier C++ runtime foundation remains in an open draft PR. I will preserve both, avoid modifying main or merging that PR, and build the new architecture on a separate branch.
+
+The first implementation target is a real foundation—not just a renamed directory tree: a documented computational database design, a shared typed intermediate representation, and the interfaces needed to connect linear, neural, symbolic and general-purpose operations.
+
+The new branch now contains the first working architecture layer:
+- A vendor-neutral C++17 runtime and backend lifecycle interface.
+- GCORE-IR, a typed graph model with four engine domains: linear, neural, symbolic and general.
+- Graph construction checks for invalid shapes, missing dependencies, empty operation names and invalid output pointers.
+- Host-side runtime and IR test targets.
+- Architecture and staged development documentation.
+The existing CUDA experiment is retained; it has not been replaced or claimed as a completed GPU backend.
+Execution result
+Created
+GCORE hybrid foundation
+
+Draft pull request #2
+
+Introduce GCORE hybrid computational foundation
+Branch
+
+gcore-hybrid-foundation
+
+Files changed
+
+14
+
+Merge conflicts
+None reported
+
+PR status
+Open · Draft
+
+
+What is actually implemented
+Component	Status
+C++17 runtime	Implemented
+Backend abstraction	Implemented
+GCORE-IR	Implemented
+Four computational domains	Represented
+Graph validation	Implemented
+Runtime and IR tests	Added
+Persistent computational database	Pending
+Neural and symbolic engines	Pending
+Hybrid optimizer	Pending
+CUDA execution backend	Pending
+
+Validation limitation: An isolated C++17 graph-model compile/run check succeeded. I could not clone the repository to run its complete CMake/CTest suite because the execution environment could not resolve GitHub. No GPU execution was performed.
+
+main remains unchanged. The earlier PR #1 remains untouched and unmerged. Its foundation was not discarded; the new branch independently establishes the broader architecture while preserving the latest main-branch documentation.
+Next implementation milestone
+I recommend GCORE 0.3 — Linear Computational Engine:
+1. Tensor descriptors, shapes, strides and data types.
+2. CPU reference matrix and vector operations.
+3. Memory abstraction for host and device storage.
+4. Linear operations registered in GCORE-IR.
+5. Numerical correctness tests.
+6. CUDA kernel execution through the backend interface.
+This is where GCORE starts becoming an actual computational engine rather than just an architecture and runtime foundation.
