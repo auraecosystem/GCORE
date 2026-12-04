@@ -4,7 +4,6 @@
 #include "gcore/status.hpp"
 
 namespace gcore {
-
 // Runtime borrows its backend; the backend must outlive the Runtime.
 class Runtime {
 public:
