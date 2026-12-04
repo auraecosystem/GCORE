@@ -45,7 +45,7 @@ Status Graph::add_operation(EngineKind engine, std::string opcode,
     return Status::ok();
 }
 
-Status Graph::validate() const noexcept {
+Status Graph::validate() const {
     if (values_.size() != static_cast<std::size_t>(next_value_ - 1))
         return Status::error(StatusCode::graph_error, "value identifier sequence is inconsistent");
     for (const Operation& operation : operations_) {
