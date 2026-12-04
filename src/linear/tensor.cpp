@@ -15,8 +15,13 @@ Status TensorDescriptor::contiguous(
     }
 
     TensorDescriptor descriptor;
-    descriptor.shape = dimensions;
-    descriptor.strides.resize(dimensions.size());
+    try {
+        descriptor.shape = dimensions;
+        descriptor.strides.resize(dimensions.size());
+    } catch (const std::bad_alloc&) {
+        return Status::error(StatusCode::invalid_state,
+                             "tensor descriptor allocation failed");
+    }
 
     std::size_t count = 1;
     for (const std::int64_t dimension : dimensions) {
