@@ -1,4 +1,314 @@
-That gives GCORE a more distinctive direction: **a hybrid computational database designed specifically for neural models and their execution.**
+Then GCORE should combine **all four computational paradigms** into one platform:
+
+1. **Linear computation** — matrix algebra, vectors, tensors, numerical methods and optimization.
+2. **Neural computation** — neural networks, deep learning, model training, inference and autodifferentiation.
+3. **Symbolic computation** — expressions, rules, logic, mathematical reasoning and constraint solving.
+4. **General-purpose computation** — custom kernels, programmable operations, data processing and heterogeneous workloads.
+
+These should not be separate products. They should be integrated execution engines sharing one computational database, memory system, optimizer and runtime.
+
+# **GCORE — General Computational Resource Engine**
+
+Unified platform direction
+
+**A hybrid computational database and execution platform for mathematical, neural, symbolic and general-purpose intelligence workloads.**
+
+## **1. Unified computational architecture**
+
+**GCORE Computational Interface**
+
+C++ API · Query Language · Model API · Developer SDK
+
+**Computational Database**
+
+Object catalog · Model registry · Tensor store · Dataset store · Symbolic knowledge store
+
+**Unified Intermediate Representation (GCORE-IR)**
+
+Operations · Expressions · Graphs · Dependencies · Types · Execution metadata
+
+**Linear Engine**
+
+Algebra, tensors, numerical computation
+
+**Neural Engine**
+
+Layers, training, inference, autodiff
+
+**Symbolic Engine**
+
+Logic, expressions, rules, constraints
+
+**General Compute Engine**
+
+Custom kernels, algorithms, data processing
+
+**Hybrid Execution and Optimization**
+
+Graph optimization · Scheduling · Fusion · Precision · Memory planning
+
+**GCORE Hardware Runtime**
+
+CUDA GPU · CPU · Memory · Streams · Device synchronization
+
+The important architectural decision is **GCORE-IR**. All four engines should communicate through a shared representation. This prevents four independent execution systems from developing into incompatible subsystems.
+
+## **2. The four engines**
+
+[Modular: Matrix Multiplication on Blackwell: Part 1 - Introduction - Content - Modular](https://images.openai.com/static-rsc-4/UzH0KUcKFDSHqdNE7OyHHjhZKQNIp9bv-iIKkMpeMYgvnyVkEY5Sqm3prMhfa7-b9zQvRRvGwcf9bnSFOckt-d-ogiiN20FpbIHCyFtoDQLMA0pbU6Yboc6y0QwP1dH-7ued9KUVw8P2u04tA8_NS2DDZA6KZdk1DE-WftVaD8g?purpose=inline)
+
+**GCORE Linear**
+
+High-performance numerical and linear algebra engine.
+
+- Matrix and vector operations.
+- Dense and sparse tensors.
+- Decompositions and solvers.
+- Numerical optimization.
+
+[Architecture of Neural Networks - DEV Community](https://images.openai.com/static-rsc-4/ViAPqIfnKPasZE8b3W74kN2LAS1j34UuUxRvKskDMaF5o1LJna8u1IKEi1hujsVQbR3Fv-6pVU6CPsMXKhkmQlDvXXNdRm4oTK2pmEg_d-usYlJhtUDob4nrqo5_b9MabT8NaF204bGbJNNGQixYjJuVMkQsVGPFRFJaIqt2AzI?purpose=inline)
+
+**GCORE Neural**
+
+Native neural model execution and training.
+
+- Neural architectures and layers.
+- Forward and backward propagation.
+- Autodifferentiation.
+- Model compilation and inference.
+
+[The Anatomy of Cogent Analysis: When AI Learns to Think, Not Just Predict - Blog - Acalytica](https://images.openai.com/static-rsc-4/-VdKsGKpn24BUyToBwecdsCP7s-qZ7Xr4w-AR84mywIxuTy4nCNb5rR_sFdzy8WGFvIbwfEqjGsBxbRIBuMFnXPhjF654QRAPevSYajBPNvdu_u7dxTPItHBHx-VYiVPF1h2Ag0AruwOiaRqgdHUPcSqKx0RYLXFJNpNKNlKvzA?purpose=inline)
+
+**GCORE Symbolic**
+
+Structured mathematical and logical computation.
+
+- Expression trees.
+- Symbolic differentiation.
+- Equation transformations.
+- Logic and constraint solving.
+
+[Что должен знать каждый разработчик о вычислениях на GPU / Хабр](https://images.openai.com/static-rsc-4/DwiGL3ek7696Hz8MWCG_KwCZifHWjVJ8mJtSbDrWQW4Eh2AXB-GkhRAdnhQzip28aeEkvjb2bQtNCdXyx8PYvcY4I1Aag5QYhH7R7r0MIxTyovvF52urP2KzYsDanK_EOlNi8HayWtzN3a4jwkd3bTmT6oKSsKEequvrpj9nWDI?purpose=inline)
+
+**GCORE General**
+
+Programmable computation beyond predefined model operations.
+
+- Custom kernels.
+- Parallel algorithms.
+- Data transformations.
+- User-defined computational operators.
+
+## **3. The computational database**
+
+This is the part that gives GCORE its identity.
+
+Instead of storing only records, it manages computational objects and their relationships.
+
+| Database subsystem | Responsibilities                                   |
+| ------------------ | -------------------------------------------------- |
+| Object catalog     | Register and identify all computational objects    |
+| Model registry     | Architecture, parameters and versions              |
+| Tensor store       | Tensor data, shape, dtype and placement            |
+| Dataset store      | Data collections, partitions and metadata          |
+| Kernel registry    | Kernel definitions and compiled artifacts          |
+| Graph store        | Computational dependencies and graph versions      |
+| Symbolic store     | Expressions, rules and mathematical structures     |
+| Execution ledger   | Results, provenance, metrics and execution history |
+
+I recommend a hybrid persistence architecture:
+
+- Metadata and relationships in a structured catalog.
+- Large tensors and model weights in binary object storage.
+- Computational graphs in a versioned graph representation.
+- Temporary execution data in managed memory.
+- Compiled kernels in a reusable artifact cache.
+
+The database should not force every tensor into a conventional row-based table.
+
+## **4. One workload, multiple computational engines**
+
+Consider a hybrid AI workload:
+
+```
+Input Dataset
+     |
+     v
+Symbolic Analysis
+     |
+     v
+Linear Transformation
+     |
+     v
+Neural Model
+     |
+     v
+Numerical Optimization
+     |
+     v
+Custom GPU Kernel
+     |
+     v
+Validated Result
+```
+
+GCORE should plan this as one computational graph, even though different engines execute different portions.
+
+For example, symbolic operations could simplify an expression before linear computation; the neural engine could process the resulting tensors; and a custom GPU kernel could perform a specialized final operation.
+
+This is the foundation of hybrid execution.
+
+## **5. Proposed GCORE query language**
+
+I would introduce a declarative language called **GQL — GCORE Query Language**.
+
+Illustrative syntax:
+
+```
+CREATE MODEL neural_model
+FROM 'model_definition'
+ENGINE NEURAL;
+
+REGISTER DATASET training_data
+FROM 'dataset_definition';
+
+EXECUTE HYBRID WORKLOAD
+USING
+    SYMBOLIC(expression_engine),
+    LINEAR(matrix_engine),
+    NEURAL(neural_model),
+    GENERAL(custom_kernel)
+ON GPU
+RETURN RESULT;
+```
+
+GQL should eventually support:
+
+- Creating and registering computational objects.
+- Inspecting models, datasets and tensors.
+- Executing individual operations.
+- Combining engines in one graph.
+- Scheduling workloads.
+- Inspecting execution plans.
+- Retrieving results and profiling information.
+
+The language is a proposed interface, not an existing implementation.
+
+## **6. Proposed repository architecture**
+
+I would evolve the existing GCORE foundation toward this structure:
+
+```
+GCORE/
+│
+├── core/
+│   ├── runtime/
+│   ├── status/
+│   ├── configuration/
+│   └── resources/
+│
+├── database/
+│   ├── catalog/
+│   ├── object_store/
+│   ├── model_registry/
+│   ├── tensor_store/
+│   ├── dataset_store/
+│   ├── graph_store/
+│   └── execution_ledger/
+│
+├── ir/
+│   ├── types/
+│   ├── operations/
+│   ├── expressions/
+│   ├── computational_graph/
+│   └── serialization/
+│
+├── engines/
+│   ├── linear/
+│   ├── neural/
+│   ├── symbolic/
+│   └── general/
+│
+├── hybrid/
+│   ├── graph_optimizer/
+│   ├── graph_fusion/
+│   ├── workload_partitioning/
+│   └── execution_planner/
+│
+├── memory/
+│   ├── host/
+│   ├── device/
+│   ├── tensor/
+│   └── memory_pool/
+│
+├── compiler/
+│   ├── frontend/
+│   ├── kernel_compiler/
+│   ├── artifact_cache/
+│   └── loader/
+│
+├── backends/
+│   ├── cpu/
+│   └── cuda/
+│
+├── query/
+│   ├── gql/
+│   ├── parser/
+│   ├── planner/
+│   └── executor/
+│
+├── profiler/
+├── benchmarks/
+├── tests/
+└── docs/
+```
+
+## **7. Development strategy**
+
+I would build this in eight stages:
+
+| Stage | Milestone                      | Acceptance criterion                                        |
+| ----- | ------------------------------ | ----------------------------------------------------------- |
+| 1     | Core runtime                   | Reliable initialization, shutdown and resource lifecycle    |
+| 2     | GCORE-IR                       | Typed computational graphs can be constructed and validated |
+| 3     | Linear engine                  | Correct CPU operations and benchmarked execution            |
+| 4     | Neural engine                  | Basic neural model forward pass                             |
+| 5     | Symbolic engine                | Expression construction, evaluation and transformations     |
+| 6     | General engine                 | Custom computational operators and kernel registration      |
+| 7     | CUDA hybrid execution          | Multiple engine operations execute through GPU resources    |
+| 8     | Computational database and GQL | Objects can be registered, queried, executed and inspected  |
+
+The first release should not attempt distributed execution, a complete training ecosystem or a proprietary GPU compiler. Those can come after the core architecture works.
+
+## **8. The design principles that should not be compromised**
+
+1. **Hardware independence:** GCORE's public interfaces must not depend on CUDA-specific types.
+2. **Backend independence:** CUDA is the first GPU backend, not the definition of the entire platform.
+3. **Unified representation:** All computational engines use GCORE-IR.
+4. **Numerical correctness:** Every optimization must preserve documented numerical semantics.
+5. **Explicit memory ownership:** Resource lifetimes and synchronization must be testable.
+6. **Reproducibility:** Executions should record their inputs, versions, configuration and results.
+7. **Composable computation:** A user should be able to combine linear, neural, symbolic and general operations.
+
+## **9. The identity I would establish**
+
+# **GCORE**
+
+## **General Computational Resource Engine**
+
+**A Unified Neural, Linear, Symbolic and Hybrid Computational Database**
+
+**Core identity**
+
+A computational platform where models, mathematical structures, datasets, tensors, algorithms and executable operations are first-class objects that can be stored, queried, optimized and executed.
+
+**Long-term ambition**
+
+One computational environment for AI, scientific computing, numerical mathematics, symbolic reasoning and general-purpose accelerated computation.
+
+My strongest recommendation: make **GCORE-IR + the computational database catalog + the hybrid execution planner** the three foundational inventions. The individual engines can evolve independently, but these three components will make them one coherent platform.
+
+The existing CUDA pipeline benchmark then becomes an early hardware execution component of GCORE—not the identity of the project.
 
 I would interpret *neural model linear hybrid* as combining three computational approaches:
 
