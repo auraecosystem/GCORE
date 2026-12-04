@@ -18,35 +18,46 @@
 - [ ] Non-contiguous views, broadcasting, and additional dtypes.
 - [ ] Optional CUDA kernels behind the backend interface.
 
-## Milestone 0.4 — Neural engine
+## Milestone 0.4 — CPU GCORE-IR execution
+
+- [x] Bind graph input values to validated host tensors.
+- [x] Execute linear matmul, add, and relu nodes in topological order.
+- [x] Materialize intermediate graph values.
+- [x] Validate runtime tensor shapes against declared IR output types.
+- [x] Publish execution outputs only after successful graph completion.
+- [x] Test numerical composition, missing inputs, invalid shapes, and unsupported engine domains.
+- [ ] Separate backend-neutral executor contract from CPU implementation.
+- [ ] Memory planning and safe intermediate-buffer reuse.
+
+## Milestone 0.5 — Neural engine
 
 - Model and parameter object descriptors.
 - Dense, activation, normalization, and reduction operators.
 - Forward execution and gradient representation.
 - Model graph import/export boundary.
 
-## Milestone 0.5 — Symbolic engine
+## Milestone 0.6 — Symbolic engine
 
 - Typed expression tree.
 - Constant folding and safe rewrite rules.
 - Symbolic differentiation and constraint primitives.
 - Explicit separation between symbolic transformations and floating-point execution.
 
-## Milestone 0.6 — Computational database
+## Milestone 0.7 — Computational database
 
 - Versioned object catalog.
 - Model, tensor, dataset, kernel, and graph metadata.
 - Binary payload storage interface.
 - Execution ledger and provenance records.
 
-## Milestone 0.7 — Hybrid planner
+## Milestone 0.8 — Hybrid planner
 
 - Graph partitioning by engine domain.
 - Backend capability discovery.
 - Memory/transfer-aware execution plans.
 - Conservative fusion with numerical-equivalence tests.
 
-## Milestone 0.8 — GQL and workload API
+## Milestone 0.9 — GQL and workload API
 
 - Parser and typed query representation.
 - Catalog inspection and object registration.

@@ -38,7 +38,13 @@ Engines define operation semantics and lower operations to backend-capable kerne
 
 ### Linear engine implementation
 
-The initial linear API provides owned contiguous row-major `float32` tensors with explicit shapes, strides, and element counts. The CPU reference operators are rank-2 matrix multiplication, same-shape elementwise addition, and ReLU. Matrix multiplication validates rank and inner dimensions before allocation. These routines are correctness baselines, not optimized BLAS implementations. Non-contiguous views, broadcasting, mixed precision, sparse formats, and device-resident tensors are not yet supported.
+The initial linear API provides owned contiguous row-major float32 tensors with explicit shapes, strides, and element counts. The CPU reference operators are rank-2 matrix multiplication, same-shape elementwise addition, and ReLU. Matrix multiplication validates rank and inner dimensions before allocation. These routines are correctness baselines, not optimized BLAS implementations. Non-contiguous views, broadcasting, mixed precision, sparse formats, and device-resident tensors are not yet supported.
+
+### CPU graph executor
+
+The first executor binds GCORE-IR input identifiers to host tensors, validates their declared float32 shapes, and evaluates linear matmul, add, and relu nodes in graph order. It materializes intermediate values and publishes the result map only after the complete graph succeeds. Unsupported engine domains and opcodes return explicit not_supported statuses; the executor does not silently reinterpret them.
+
+This is a reference execution path, not yet a general scheduler. It does not perform graph partitioning, kernel fusion, memory reuse, asynchronous execution, or device placement.
 
 ### Hybrid planner and executor
 
@@ -50,6 +56,6 @@ The runtime owns backend lifecycle and provides abstractions for devices, alloca
 
 ## Current implementation boundary
 
-This branch introduces a C++17 host runtime, a vendor-neutral backend interface, a first typed GCORE-IR graph builder, graph validation, and host-side tests.
+The current host implementation includes a C++17 runtime, a vendor-neutral backend interface, typed GCORE-IR graph construction and validation, contiguous float32 tensor operations, and a CPU executor for the linear IR subset.
 
 It does not yet implement a persistent database, query language, neural operator library, symbolic algebra engine, CUDA execution backend, training system, or automatic graph optimizer. Those remain roadmap items.
