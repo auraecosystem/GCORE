@@ -1,24 +1,19 @@
 name: GCORE host CI
-
 on:
   pull_request:
   push:
     branches:
       - main
       - gcore-hybrid-foundation
-
 permissions:
   contents: read
-
 jobs:
   host-build:
     name: Host build (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-latest
-          - windows-latest
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
@@ -26,12 +21,9 @@ jobs:
         with:
           # Test the PR source commit instead of the synthetic merge ref.
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-
       - name: Configure
         run: cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF -DGCORE_BUILD_TESTS=ON
-
       - name: Build
         run: cmake --build build --config Release --parallel
-
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
