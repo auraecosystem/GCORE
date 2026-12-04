@@ -11,10 +11,12 @@
 
 ## Milestone 0.3 — Linear engine
 
-- Tensor descriptors, layouts, strides, and dtype semantics.
-- CPU reference implementations for core operations.
-- Shape/type inference and numerical correctness tests.
-- Optional CUDA kernels behind the backend interface.
+- [x] Contiguous float32 tensor descriptors with shapes, strides, and element counts.
+- [x] CPU reference matrix multiplication, elementwise addition, and ReLU.
+- [x] Numerical correctness and invalid-input tests.
+- [ ] Shape/type inference integrated with GCORE-IR.
+- [ ] Non-contiguous views, broadcasting, and additional dtypes.
+- [ ] Optional CUDA kernels behind the backend interface.
 
 ## Milestone 0.4 — Neural engine
 
