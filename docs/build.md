@@ -1,4 +1,9 @@
-I'd choose a name that communicates more than GPU pipeline scheduling. Your project could eventually become a complete GPU execution and optimization framework.
+g++ -O2 -std=c++17 pipeline_bench_2_3_4.cpp \
+  -I"${CUDA_PATH:-/usr/local/cuda}/include" \
+  -L"${CUDA_PATH:-/usr/local/cuda}/lib64" \
+  -Wl,-rpath,"${CUDA_PATH:-/usr/local/cuda}/lib64" \
+  -lnvrtc -lnvptxcompiler -lcuda \
+  -o pipeline_bench
 
 Here are stronger alternatives:
 
