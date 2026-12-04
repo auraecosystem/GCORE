@@ -1,47 +1,38 @@
 # GCORE
 
-**GPU Compute Orchestration & Runtime Engine**
+**General Computational Resource Engine**
 
-GCORE is a modular compute runtime intended to provide a consistent foundation for GPU execution, asynchronous pipelines, device memory management, kernel loading, scheduling, and performance analysis.
+GCORE is a computational database and execution platform for linear, neural, symbolic, and general-purpose workloads. Its purpose is to make models, tensors, datasets, mathematical structures, kernels, and executable workloads first-class computational objects.
 
-The project is being developed incrementally. The current foundation establishes a small C++ runtime core that can be built and tested without a GPU. CUDA support is optional at configuration time; CUDA execution components will be added behind explicit backend interfaces as they become testable.
+The platform is organized around three foundations:
 
-## Current status
+1. **Computational database** — catalog and manage computational objects and their provenance.
+2. **GCORE-IR** — represent typed operations and dependencies in one engine-neutral graph.
+3. **Hybrid execution** — plan and execute graph segments through linear, neural, symbolic, and general-purpose engines on available compute backends.
 
-- [x] Initial repository and project identity
-- [x] Host-buildable C++ runtime lifecycle
-- [x] Backend abstraction boundary
-- [x] CMake build and CTest integration
-- [ ] CUDA backend implementation
-- [ ] Pipeline engine and correctness suite
-- [ ] Device memory subsystem
-- [ ] Kernel compilation and registry
-- [ ] Scheduler and profiler
+CUDA is an initial NVIDIA GPU backend, not the definition of GCORE. Public core interfaces remain vendor-neutral and the host build does not require a GPU.
 
-## Architecture direction
+## Current implementation
 
-```text
-Application
-    |
-GCORE Runtime API
-    |
-Execution / Pipeline / Memory / Kernel Registry
-    |
-Scheduler and Backend Interfaces
-    |
-CUDA Backend (planned) | Future backends (not committed)
-    |
-GPU Hardware
-```
+- [x] C++17 host runtime and backend lifecycle boundary.
+- [x] Typed GCORE-IR graph with linear, neural, symbolic, and general engine domains.
+- [x] Graph dependency, value-reference, and shape metadata validation.
+- [x] CMake and CTest host test targets.
+- [ ] Linear operator library and CPU reference kernels.
+- [ ] Neural model and operator subsystem.
+- [ ] Symbolic expression engine.
+- [ ] Computational object catalog and persistent storage.
+- [ ] Hybrid planner and execution scheduler.
+- [ ] CUDA backend and GPU execution.
+- [ ] GQL query language.
 
-The runtime core must remain independent of CUDA headers. Backend-specific dependencies belong in backend implementation targets, not in public core interfaces.
+See [docs/architecture.md](docs/architecture.md) for the architecture and [docs/roadmap.md](docs/roadmap.md) for staged milestones.
 
-## Build
+## Build and test
 
 Requirements:
 - CMake 3.24 or newer
-- A C++17-compatible compiler
-- CUDA Toolkit only when building future CUDA-specific components
+- C++17-compatible compiler
 
 ```bash
 cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF
@@ -49,22 +40,21 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-CUDA compiler detection is optional and does not currently enable a CUDA execution target.
-
-See [docs/build.md](docs/build.md) for configuration details and development conventions.
+CUDA compiler detection is optional and does not yet enable a CUDA execution target.
 
 ## Existing CUDA experiment
 
-The original `Download pipeline_bench_fixed.cpp` file is retained as an experimental baseline. It is not part of the default build. Its correctness checks, timing methodology, architecture selection, and multi-block behavior must be strengthened before it is used to support performance claims.
+The repository's CUDA pipeline benchmark remains an experimental baseline and is not part of the default host build. It will be integrated only after correctness, architecture compatibility, and reproducible benchmark validation are established.
 
 ## Development principles
 
-1. Correctness before performance.
-2. Explicit ownership and lifecycle.
-3. Backend isolation.
-4. Reproducible benchmarks.
-5. Optional hardware dependencies.
-6. Tests before deployment.
+1. Security before features.
+2. Simplicity before complexity.
+3. Working code before optimization.
+4. Tests before deployment.
+5. Documentation before release.
+6. Correctness before performance claims.
+7. Backend isolation and explicit resource ownership.
 
 ## License
 

@@ -10,7 +10,8 @@ enum class StatusCode {
     invalid_state,
     backend_error,
     not_supported,
-    invalid_argument
+    invalid_argument,
+    graph_error
 };
 
 class Status {

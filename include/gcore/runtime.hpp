@@ -4,9 +4,7 @@
 #include "gcore/status.hpp"
 
 namespace gcore {
-
-// Runtime borrows the backend pointer: the backend must outlive the Runtime.
-// Passing nullptr creates a host-only runtime with no device backend attached.
+// Runtime borrows its backend; the backend must outlive the Runtime.
 class Runtime {
 public:
     explicit Runtime(Backend* backend = nullptr) noexcept;

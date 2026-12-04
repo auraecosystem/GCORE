@@ -10,6 +10,9 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <cmath>
+#include <iomanip>
+#include <algorithm>
 
 // ============================================================================
 // Error Checking Macros
@@ -71,7 +74,6 @@ __device__ __forceinline__ float4 heavy_compute(float4 v, int compute_iters) {
 template <typename T, int kStages>
 __global__ void pipeline_kernel_sync(const T * __restrict__ global,
                                      T * __restrict__ out,
-                                     unsigned long long *clock_out,
                                      size_t num_tiles,
                                      int compute_iters) {
   static_assert(sizeof(T) == 16, "Specialized for 16-byte float4");
@@ -82,7 +84,6 @@ __global__ void pipeline_kernel_sync(const T * __restrict__ global,
   T thread_accum = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
 
   __syncthreads();
-  unsigned long long clock_start = clock64();
 
   for (size_t tile = 0; tile < num_tiles; ++tile) {
     size_t slot = tile % kStages;
@@ -101,19 +102,13 @@ __global__ void pipeline_kernel_sync(const T * __restrict__ global,
     __syncthreads();
   }
 
-  unsigned long long clock_end = clock64();
-
   out[threadIdx.x] = thread_accum;
-  if (threadIdx.x == 0) {
-    atomicAdd(clock_out, clock_end - clock_start);
-  }
 }
 
 // 2. Multi-Stage Async Ring Buffer via cuda::pipeline
 template <typename T, int kStages>
 __global__ void pipeline_kernel_async(const T * __restrict__ global,
                                       T * __restrict__ out,
-                                      unsigned long long *clock_out,
                                       size_t num_tiles,
                                       int compute_iters) {
   static_assert(sizeof(T) == 16, "Specialized for 16-byte float4 hardware LDGSTS");
@@ -131,7 +126,6 @@ __global__ void pipeline_kernel_async(const T * __restrict__ global,
   T thread_accum = make_float4(0.0f, 0.0f, 0.0f, 0.0f);
 
   block.sync();
-  unsigned long long clock_start = clock64();
 
   // Prologue: Prime the ring buffer with up to kStages tiles
   size_t fetch_tile = 0;
@@ -180,12 +174,7 @@ __global__ void pipeline_kernel_async(const T * __restrict__ global,
     }
   }
 
-  unsigned long long clock_end = clock64();
-
   out[threadIdx.x] = thread_accum;
-  if (threadIdx.x == 0) {
-    atomicAdd(clock_out, clock_end - clock_start);
-  }
 }
 )CUDA";
 
@@ -280,92 +269,203 @@ CHECK_NVPTX(nvPTXCompilerDestroy(&compiler));
 return elf;
 }
 // ============================================================================
-// Step 3: Load & Benchmark 4-Stage cuda::pipeline via CUDA Driver API
+// Step 3: Load & Benchmark 2/3/4-Stage cuda::pipeline variants
 // ============================================================================
+struct alignas(16) HostFloat4 { float x, y, z, w; };
+
+static HostFloat4 computeHostValue(HostFloat4 v, int iterations) {
+  HostFloat4 acc = v;
+  for (int k = 0; k < iterations; ++k) {
+    acc.x = std::fmaf(acc.x, 1.0001f, acc.y);
+    acc.y = std::fmaf(acc.y, 0.9999f, acc.z);
+    acc.z = std::fmaf(acc.z, 1.0002f, acc.w);
+    acc.w = std::fmaf(acc.w, 0.9998f, acc.x);
+  }
+  return acc;
+}
+
+static std::vector<HostFloat4> computeReference(
+    const std::vector<HostFloat4>& input, unsigned int threads,
+    size_t numTiles, int computeIters) {
+  std::vector<HostFloat4> result(threads, HostFloat4{0, 0, 0, 0});
+  for (unsigned int tid = 0; tid < threads; ++tid) {
+    for (size_t tile = 0; tile < numTiles; ++tile) {
+      const HostFloat4 value = input[tile * threads + tid];
+      const HostFloat4 computed = computeHostValue(value, computeIters);
+      result[tid].x += computed.x;
+      result[tid].y += computed.y;
+      result[tid].z += computed.z;
+      result[tid].w += computed.w;
+    }
+  }
+  return result;
+}
+
+static bool outputsMatch(const std::vector<HostFloat4>& a,
+                         const std::vector<HostFloat4>& b,
+                         float atol = 1.0e-5f,
+                         float rtol = 1.0e-4f) {
+  if (a.size() != b.size()) return false;
+  for (size_t i = 0; i < a.size(); ++i) {
+    const float av[4] = {a[i].x, a[i].y, a[i].z, a[i].w};
+    const float bv[4] = {b[i].x, b[i].y, b[i].z, b[i].w};
+    for (int c = 0; c < 4; ++c) {
+      const float diff = std::fabs(av[c] - bv[c]);
+      if (!(diff <= atol + rtol * std::fabs(av[c]))) return false;
+    }
+  }
+  return true;
+}
+
 int main() {
-const char *cudaEnv = std::getenv("CUDA_PATH");
-std::string cudaInclude = cudaEnv ? (std::string(cudaEnv) + "/include")
-: "/usr/local/cuda/include";
-const std::string computeArch = "-arch=compute_80";
-const std::string smArch = "--gpu-name=sm_80";
-// Instantiate 4-stage pipeline kernels
-constexpr int kStages = 4;
-const std::string syncTemplate = "pipeline_kernel_sync<float4, 4>";
-const std::string asyncTemplate = "pipeline_kernel_async<float4, 4>";
-std::string loweredSyncName, loweredAsyncName;
-std::cout << "1. Compiling 4-stage cuda::pipeline C++ to PTX via NVRTC...\n";
-std::string ptx = compileSourceToPTX(
-kKernelSource, cudaInclude, computeArch,
-syncTemplate, asyncTemplate,
-loweredSyncName, loweredAsyncName);
-std::cout << "2. Compiling PTX to NVElf (CUBIN) via nvPTXCompiler...\n";
-std::vector elf = compilePTXToNVElf(ptx, smArch);
-{
-std::ofstream cubinFile("pipeline_bench.cubin", std::ios::binary);
-cubinFile.write(elf.data(), elf.size());
-std::cout << "Saved compiled binary to pipeline_bench.cubin (" << elf.size() << " bytes)\n\n";
-}
-std::cout << "3. Initializing CUDA Driver API and running 4-stage benchmark...\n";
-CUdevice cuDevice;
-CUcontext context;
-CUmodule module;
-CUfunction syncKernel, asyncKernel;
-CHECK_CUDA(cuInit(0));
-CHECK_CUDA(cuDeviceGet(&cuDevice, 0));
-CHECK_CUDA(cuDevicePrimaryCtxRetain(&context, cuDevice));
-CHECK_CUDA(cuCtxSetCurrent(context));
-CHECK_CUDA(cuModuleLoadData(&module, elf.data()));
-CHECK_CUDA(cuModuleGetFunction(&syncKernel, module, loweredSyncName.c_str()));
-CHECK_CUDA(cuModuleGetFunction(&asyncKernel, module, loweredAsyncName.c_str()));
-// Pipeline parameters
-const unsigned int threads = 256;
-const size_t num_tiles = 64;      // Stream 64 tiles through the 4-stage ring buffer
-const int compute_iters = 32;     // FMA iterations per tile
-const size_t elem_size = 16;      // sizeof(float4)
-const size_t global_bytes = threads * num_tiles * elem_size;
-const size_t out_bytes = threads * elem_size;
-// Ring buffer requires kStages tiles of dynamic shared memory (4 * 256 * 16 = 16 KB)
-const unsigned int shared_bytes = kStages * threads * elem_size;
-const int iterations = 100;
-CUdeviceptr d_global, d_out, d_clock;
-CHECK_CUDA(cuMemAlloc(&d_global, global_bytes));
-CHECK_CUDA(cuMemAlloc(&d_out, out_bytes));
-CHECK_CUDA(cuMemAlloc(&d_clock, sizeof(unsigned long long)));
-CHECK_CUDA(cuMemsetD8(d_global, 1, global_bytes));
-void *args[] = {
-&d_global,
-&d_out,
-&d_clock,
-(void *)&num_tiles,
-(void *)&compute_iters
-};
-auto runBenchmark = [&](CUfunction kernel, const char *label) {
-// Warmup runs
-for (int i = 0; i < 10; ++i) {
-CHECK_CUDA(cuLaunchKernel(kernel, 1, 1, 1, threads, 1, 1,
-shared_bytes, nullptr, args, nullptr));
-}
-CHECK_CUDA(cuCtxSynchronize());
-// Reset clock counter
-CHECK_CUDA(cuMemsetD8(d_clock, 0, sizeof(unsigned long long)));
-// Timed runs
-for (int i = 0; i < iterations; ++i) {
-CHECK_CUDA(cuLaunchKernel(kernel, 1, 1, 1, threads, 1, 1,
-shared_bytes, nullptr, args, nullptr));
-}
-CHECK_CUDA(cuCtxSynchronize());
-unsigned long long total_cycles = 0;
-CHECK_CUDA(cuMemcpyDtoH(&total_cycles, d_clock, sizeof(unsigned long long)));
-std::cout << label << " -> Avg block cycles over " << iterations
-<< " runs: " << (total_cycles / iterations) << '\n';
-};
-runBenchmark(syncKernel,  "pipeline_kernel_sync  (4-stage)");
-runBenchmark(asyncKernel, "pipeline_kernel_async (4-stage)");
-// Cleanup
-CHECK_CUDA(cuMemFree(d_global));
-CHECK_CUDA(cuMemFree(d_out));
-CHECK_CUDA(cuMemFree(d_clock));
-CHECK_CUDA(cuModuleUnload(module));
-CHECK_CUDA(cuDevicePrimaryCtxRelease(cuDevice));
-return 0;
+  const char *cudaEnv = std::getenv("CUDA_PATH");
+  const std::string cudaInclude = cudaEnv
+      ? (std::string(cudaEnv) + "/include")
+      : "/usr/local/cuda/include";
+  const unsigned int threads = 256;
+  const size_t num_tiles = 256;
+  const int compute_iters = 32;
+  const size_t elem_size = sizeof(HostFloat4);
+  const size_t global_bytes = threads * num_tiles * elem_size;
+  const size_t out_bytes = threads * elem_size;
+  const int warmup_runs = 10;
+  const int timed_runs = 100;
+
+  std::vector<HostFloat4> hostInput(threads * num_tiles);
+  for (size_t i = 0; i < hostInput.size(); ++i) {
+    const float x = static_cast<float>((i % 97) + 1) * 0.001f;
+    hostInput[i] = {x, x * 1.1f, x * 1.2f, x * 1.3f};
+  }
+
+  CUdevice device;
+  CUcontext context;
+  CHECK_CUDA(cuInit(0));
+  CHECK_CUDA(cuDeviceGet(&device, 0));
+  CHECK_CUDA(cuDevicePrimaryCtxRetain(&context, device));
+  CHECK_CUDA(cuCtxSetCurrent(context));
+
+  char deviceName[256] = {};
+  int ccMajor = 0, ccMinor = 0;
+  CHECK_CUDA(cuDeviceGetName(deviceName, sizeof(deviceName), device));
+  CHECK_CUDA(cuDeviceGetAttribute(&ccMajor, CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MAJOR, device));
+  CHECK_CUDA(cuDeviceGetAttribute(&ccMinor, CU_DEVICE_ATTRIBUTE_COMPUTE_CAPABILITY_MINOR, device));
+  const std::string cc = std::to_string(ccMajor) + std::to_string(ccMinor);
+  const std::string computeArch = "-arch=compute_" + cc;
+  const std::string smArch = "--gpu-name=sm_" + cc;
+  if (ccMajor < 8) {
+    std::cerr << "This benchmark requires compute capability 8.0 or newer\n";
+    return 4;
+  }
+  std::cout << "GPU: " << deviceName << " (sm_" << cc << ")\n"
+            << "Workload: one CTA, " << threads << " threads, " << num_tiles
+            << " tiles, " << compute_iters << " FMA iterations/tile\n"
+            << "Timing: CUDA events, " << warmup_runs << " warmups, "
+            << timed_runs << " measured launches\n\n";
+
+  const std::vector<HostFloat4> reference =
+      computeReference(hostInput, threads, num_tiles, compute_iters);
+
+  CUdeviceptr d_global = 0, d_out = 0;
+  CHECK_CUDA(cuMemAlloc(&d_global, global_bytes));
+  CHECK_CUDA(cuMemAlloc(&d_out, out_bytes));
+  CHECK_CUDA(cuMemcpyHtoD(d_global, hostInput.data(), global_bytes));
+
+  CUevent startEvent, stopEvent;
+  CHECK_CUDA(cuEventCreate(&startEvent, CU_EVENT_DEFAULT));
+  CHECK_CUDA(cuEventCreate(&stopEvent, CU_EVENT_DEFAULT));
+
+  std::cout << std::left << std::setw(10) << "Stages"
+            << std::setw(18) << "Sync (ms)"
+            << std::setw(18) << "Async (ms)"
+            << std::setw(14) << "Speedup"
+            << "Validation\n";
+  std::cout << std::string(72, '-') << '\n';
+
+  for (const int stages : {2, 3, 4}) {
+    const std::string suffix = "<float4, " + std::to_string(stages) + ">";
+    const std::string syncExpr = "pipeline_kernel_sync" + suffix;
+    const std::string asyncExpr = "pipeline_kernel_async" + suffix;
+    std::string loweredSyncName, loweredAsyncName;
+
+    std::cout << "Compiling " << stages << "-stage kernels...\n";
+    const std::string ptx = compileSourceToPTX(
+        kKernelSource, cudaInclude, computeArch,
+        syncExpr, asyncExpr, loweredSyncName, loweredAsyncName);
+    const std::vector<char> cubin = compilePTXToNVElf(ptx, smArch);
+
+    const std::string cubinPath = "pipeline_bench_sm80_" +
+                                  std::to_string(stages) + "stage.cubin";
+    {
+      std::ofstream file(cubinPath, std::ios::binary);
+      if (!file || !file.write(cubin.data(), static_cast<std::streamsize>(cubin.size()))) {
+        std::cerr << "Failed to write " << cubinPath << '\n';
+        return 2;
+      }
+    }
+
+    CUmodule module;
+    CUfunction syncKernel, asyncKernel;
+    CHECK_CUDA(cuModuleLoadData(&module, cubin.data()));
+    CHECK_CUDA(cuModuleGetFunction(&syncKernel, module, loweredSyncName.c_str()));
+    CHECK_CUDA(cuModuleGetFunction(&asyncKernel, module, loweredAsyncName.c_str()));
+
+    const unsigned int sharedBytes =
+        static_cast<unsigned int>(stages * threads * elem_size);
+    size_t tilesArg = num_tiles;
+    int computeArg = compute_iters;
+    void *args[] = {&d_global, &d_out, &tilesArg, &computeArg};
+
+    auto measure = [&](CUfunction kernel, float& elapsedMs) {
+      for (int i = 0; i < warmup_runs; ++i) {
+        CHECK_CUDA(cuLaunchKernel(kernel, 1, 1, 1, threads, 1, 1,
+                                  sharedBytes, nullptr, args, nullptr));
+      }
+      CHECK_CUDA(cuCtxSynchronize());
+      CHECK_CUDA(cuEventRecord(startEvent, nullptr));
+      for (int i = 0; i < timed_runs; ++i) {
+        CHECK_CUDA(cuLaunchKernel(kernel, 1, 1, 1, threads, 1, 1,
+                                  sharedBytes, nullptr, args, nullptr));
+      }
+      CHECK_CUDA(cuEventRecord(stopEvent, nullptr));
+      CHECK_CUDA(cuEventSynchronize(stopEvent));
+      CHECK_CUDA(cuEventElapsedTime(&elapsedMs, startEvent, stopEvent));
+      elapsedMs /= static_cast<float>(timed_runs);
+    };
+
+    float syncMs = 0.0f, asyncMs = 0.0f;
+    measure(syncKernel, syncMs);
+    std::vector<HostFloat4> syncOutput(threads);
+    CHECK_CUDA(cuMemcpyDtoH(syncOutput.data(), d_out, out_bytes));
+
+    measure(asyncKernel, asyncMs);
+    std::vector<HostFloat4> asyncOutput(threads);
+    CHECK_CUDA(cuMemcpyDtoH(asyncOutput.data(), d_out, out_bytes));
+
+    const bool syncMatchesAsync = outputsMatch(syncOutput, asyncOutput);
+    const bool asyncMatchesCpu = outputsMatch(asyncOutput, reference);
+    const bool valid = syncMatchesAsync && asyncMatchesCpu;
+    const float speedup = (asyncMs > 0.0f) ? syncMs / asyncMs : 0.0f;
+    std::cout << std::left << std::setw(10) << stages
+              << std::setw(18) << std::fixed << std::setprecision(6) << syncMs
+              << std::setw(18) << asyncMs
+              << std::setw(14) << std::setprecision(3) << speedup << "x"
+              << (valid ? "PASS" : "FAIL")
+              << " (sync/async=" << (syncMatchesAsync ? "ok" : "bad")
+              << ", async/CPU=" << (asyncMatchesCpu ? "ok" : "bad") << ")\n";
+
+    CHECK_CUDA(cuModuleUnload(module));
+    if (!valid) {
+      std::cerr << "Output mismatch for " << stages << " stages\n";
+      return 3;
+    }
+  }
+
+  CHECK_CUDA(cuEventDestroy(startEvent));
+  CHECK_CUDA(cuEventDestroy(stopEvent));
+  CHECK_CUDA(cuMemFree(d_global));
+  CHECK_CUDA(cuMemFree(d_out));
+  CHECK_CUDA(cuDevicePrimaryCtxRelease(device));
+  std::cout << "\nAll stage variants passed sync/async output comparison.\n";
+  std::cout << "Note: this is a single-CTA microbenchmark, not a full-GPU bandwidth test.\n";
+  return 0;
 }

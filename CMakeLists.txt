@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(GCORE
-    VERSION 0.1.0
-    DESCRIPTION "GPU Compute Orchestration & Runtime Engine"
+    VERSION 0.2.0
+    DESCRIPTION "General Computational Resource Engine"
     LANGUAGES CXX
 )
 
@@ -13,7 +13,10 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_library(gcore_core src/runtime/runtime.cpp)
+add_library(gcore_core
+    src/runtime/runtime.cpp
+    src/ir/graph.cpp
+)
 add_library(GCORE::core ALIAS gcore_core)
 
 target_include_directories(gcore_core
@@ -34,7 +37,7 @@ if(GCORE_ENABLE_CUDA)
     check_language(CUDA)
     if(CMAKE_CUDA_COMPILER)
         message(STATUS "CUDA compiler detected: ${CMAKE_CUDA_COMPILER}")
-        message(STATUS "CUDA execution targets are not part of this foundation increment.")
+        message(STATUS "CUDA execution targets are not enabled in this increment.")
     else()
         message(STATUS "CUDA compiler not found; continuing with the host-only runtime.")
     endif()

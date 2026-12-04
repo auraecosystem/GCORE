@@ -1,8 +1,8 @@
-# CMake
 /build/
 /cmake-build-*/
-
-# Compiled outputs
+/CMakeFiles/
+/CMakeCache.txt
+/Testing/
 *.o
 *.obj
 *.a
@@ -11,12 +11,6 @@
 *.dll
 *.dylib
 *.exe
-
-# CUDA artifacts
 *.cubin
 *.ptx
 *.fatbin
-
-# IDE and editor
-.vscode/
-.idea/

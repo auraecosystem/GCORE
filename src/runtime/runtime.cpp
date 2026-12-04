@@ -17,7 +17,7 @@ Status Runtime::initialize() {
     }
 
     if (backend_ != nullptr) {
-        Status status = backend_->initialize();
+        const Status status = backend_->initialize();
         if (!status.is_ok()) {
             return status;
         }
@@ -33,7 +33,7 @@ Status Runtime::shutdown() {
     }
 
     if (backend_ != nullptr) {
-        Status status = backend_->shutdown();
+        const Status status = backend_->shutdown();
         if (!status.is_ok()) {
             return status;
         }

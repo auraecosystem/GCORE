@@ -6,8 +6,7 @@
 
 namespace gcore {
 
-// Backend implementations own device-specific initialization and teardown.
-// The interface deliberately exposes no CUDA or vendor-specific types.
+// Device-specific lifecycle stays behind this vendor-neutral boundary.
 class Backend {
 public:
     virtual ~Backend() = default;
