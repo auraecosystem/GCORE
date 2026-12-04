@@ -20,7 +20,8 @@ CUDA is an initial NVIDIA GPU backend, not the definition of GCORE. Public core 
 - [x] CMake and CTest host test targets.
 - [x] Float32 tensor descriptors with contiguous row-major strides.
 - [x] CPU reference matrix multiplication, elementwise addition, and ReLU.
-- [x] Linear tensor/operator correctness tests.
+- [x] CPU GCORE-IR executor for linear matmul, add, and relu operations.
+- [x] Graph input binding, runtime shape checks, intermediate value materialization, and failure-safe output publication.
 - [ ] Neural model and operator subsystem.
 - [ ] Symbolic expression engine.
 - [ ] Computational object catalog and persistent storage.
@@ -28,7 +29,7 @@ CUDA is an initial NVIDIA GPU backend, not the definition of GCORE. Public core 
 - [ ] CUDA backend and GPU execution.
 - [ ] GQL query language.
 
-See [docs/architecture.md](docs/architecture.md) for the architecture and [docs/roadmap.md](docs/roadmap.md) for staged milestones.
+See docs/architecture.md for the architecture and docs/roadmap.md for staged milestones.
 
 ## Build and test
 
@@ -42,7 +43,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-CUDA compiler detection is optional and does not yet enable a CUDA execution target. The linear reference operators currently execute on the host and use contiguous `float32` tensors.
+CUDA compiler detection is optional and does not yet enable a CUDA execution target. The linear reference operators currently execute on the host and use contiguous float32 tensors.
 
 ## Existing CUDA experiment
 

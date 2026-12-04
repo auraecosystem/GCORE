@@ -18,6 +18,7 @@ add_library(gcore_core
     src/ir/graph.cpp
     src/linear/tensor.cpp
     src/linear/ops.cpp
+    src/execution/cpu_executor.cpp
 )
 add_library(GCORE::core ALIAS gcore_core)
 

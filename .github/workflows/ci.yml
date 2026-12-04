@@ -23,6 +23,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          # Test the PR source commit instead of the synthetic merge ref.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Configure
         run: cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF -DGCORE_BUILD_TESTS=ON
