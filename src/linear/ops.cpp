@@ -1,6 +1,7 @@
 #include "gcore/linear/ops.hpp"
 
 #include <new>
+#include <stdexcept>
 #include <utility>
 #include <vector>
 
@@ -35,7 +36,10 @@ Status matmul(const Tensor& lhs, const Tensor& rhs, Tensor* output) {
     const std::size_t rows = static_cast<std::size_t>(a[0]);
     const std::size_t inner = static_cast<std::size_t>(a[1]);
     const std::size_t columns = static_cast<std::size_t>(b[1]);
-    const std::size_t result_count = rows * columns;
+    TensorDescriptor output_descriptor;
+    const Status shape_status = TensorDescriptor::contiguous({a[0], b[1]}, &output_descriptor);
+    if (!shape_status.is_ok()) return shape_status;
+    const std::size_t result_count = output_descriptor.element_count;
 
     std::vector<float> result;
     try {
@@ -43,6 +47,9 @@ Status matmul(const Tensor& lhs, const Tensor& rhs, Tensor* output) {
     } catch (const std::bad_alloc&) {
         return Status::error(StatusCode::invalid_state,
                              "matmul output allocation failed");
+    } catch (const std::length_error&) {
+        return Status::error(StatusCode::invalid_state,
+                             "matmul output exceeds the maximum vector size");
     }
 
     const auto& av = lhs.values();
