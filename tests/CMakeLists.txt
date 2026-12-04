@@ -1,0 +1,4 @@
+add_executable(gcore_runtime_tests runtime/runtime_tests.cpp)
+target_link_libraries(gcore_runtime_tests PRIVATE GCORE::core)
+target_compile_features(gcore_runtime_tests PRIVATE cxx_std_17)
+add_test(NAME gcore_runtime_tests COMMAND gcore_runtime_tests)
