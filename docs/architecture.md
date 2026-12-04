@@ -36,6 +36,10 @@ The initial implementation validates value references, operation metadata, and t
 
 Engines define operation semantics and lower operations to backend-capable kernels. They do not directly own hardware contexts.
 
+### Linear engine implementation
+
+The initial linear API provides owned contiguous row-major `float32` tensors with explicit shapes, strides, and element counts. The CPU reference operators are rank-2 matrix multiplication, same-shape elementwise addition, and ReLU. Matrix multiplication validates rank and inner dimensions before allocation. These routines are correctness baselines, not optimized BLAS implementations. Non-contiguous views, broadcasting, mixed precision, sparse formats, and device-resident tensors are not yet supported.
+
 ### Hybrid planner and executor
 
 The planner validates graph dependencies, chooses legal engine implementations, estimates transfer and execution costs, and produces an execution plan. The executor manages dependencies, memory placement, synchronization, and result materialization. Initial releases should use conservative scheduling before cost-based optimization.
