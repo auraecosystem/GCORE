@@ -1,53 +1,67 @@
-I'd choose a name that communicates more than GPU pipeline scheduling. Your project could eventually become a complete GPU execution and optimization framework.
+# Building GCORE
 
-Here are stronger alternatives:
+## Requirements
 
-## **Naming candidates**
+- CMake 3.24 or newer
+- A C++17-compatible compiler
+- Optional CUDA Toolkit installation for CUDA development work
 
-| Name        | Full meaning                                             | Identity                            |
-| ----------- | -------------------------------------------------------- | ----------------------------------- |
-| **GPE**     | GPU Processing Engine                                    | Direct, technical                   |
-| **GXF**     | GPU Execution Fabric                                     | Distributed GPU execution           |
-| **GCORE**   | GPU Compute Orchestration & Runtime Engine               | Complete execution infrastructure   |
-| **GRAIL**   | GPU Runtime and Intelligent Layer                        | Intelligent GPU runtime             |
-| **AETHER**  | Adaptive Execution and Heterogeneous Task Engine Runtime | Adaptive heterogeneous computing    |
-| **GFORGE**  | GPU Framework for Optimized Runtime and GPU Execution    | Kernel engineering and optimization |
-| **NEXUS-G** | Neural Execution and GPU Unified System                  | AI-oriented GPU infrastructure      |
-| **AGX**     | Adaptive GPU eXecution                                   | Dynamic scheduling and optimization |
+The initial runtime core is host-only. It does not include CUDA headers or link CUDA libraries.
 
-## **My recommendation**
+## Configure
 
-Strongest recommendation
+Host-only configuration:
 
-# **GCORE**
-
-**GPU Compute Orchestration & Runtime Engine**
-
-A GPU execution infrastructure for asynchronous computation, memory management, kernel orchestration, adaptive scheduling, and hardware-aware optimization.
-
-**Why GCORE?**
-
-- Broad enough to grow beyond CUDA pipelines.
-- Suitable for scientific computing and AI workloads.
-- Emphasizes execution infrastructure rather than one optimization technique.
-- Can serve as a GPU backend for LMLM.
-
-## **Possible project identity**
-
-```
-GCORE
-├── Runtime
-├── Execution Engine
-├── Pipeline Engine
-├── Memory Subsystem
-├── Kernel Compiler
-├── Scheduler
-├── Hardware Abstraction
-├── Profiler
-├── Benchmark Laboratory
-└── Backend Integrations
+```bash
+cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF
 ```
 
-**My view:** Keep the original CUDA pipeline benchmark as the first experimental component, but give the larger system a broader identity.
+Default configuration attempts to detect a CUDA compiler but continues when one is unavailable:
 
-I would choose **GCORE** over GPE. It gives the project room to become a serious compute runtime rather than remain a pipeline library.
+```bash
+cmake -S . -B build
+```
+
+CUDA detection in this version is informational. It does not yet build a CUDA backend target.
+
+## Build
+
+```bash
+cmake --build build --parallel
+```
+
+## Run tests
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+## Windows
+
+Use a Visual Studio developer environment and a CMake generator compatible with the installed Visual Studio version:
+
+```powershell
+cmake -S . -B build -DGCORE_ENABLE_CUDA=OFF
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+## CUDA development status
+
+The repository currently retains an experimental NVRTC / nvPTXCompiler benchmark at the root. It is intentionally excluded from the default build. Before integrating it into a supported benchmark target, the work must include:
+
+- Output correctness validation against a CPU reference.
+- CUDA event timing and repeatable measurement.
+- Multi-block and workload-size scaling.
+- Explicit GPU architecture selection and compatibility checks.
+- Error-path cleanup and resource lifetime handling.
+- Inspection of generated machine code to confirm asynchronous copy lowering.
+
+Do not interpret the existing benchmark's cycle counter output as whole-GPU throughput.
+
+## Build policy
+
+- Keep CUDA-specific headers out of `include/gcore` public core interfaces.
+- Gate backend implementation targets on detected toolkit components.
+- Keep tests runnable without a GPU.
+- Treat benchmark results as valid only when correctness checks pass.
