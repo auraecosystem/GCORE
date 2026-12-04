@@ -33,7 +33,7 @@ public:
     Status add_operation(EngineKind engine, std::string opcode,
                          std::vector<ValueId> inputs, ValueType output_type,
                          ValueId* output);
-    [[nodiscard]] Status validate() const noexcept;
+    [[nodiscard]] Status validate() const;
     [[nodiscard]] const std::vector<Operation>& operations() const noexcept;
     [[nodiscard]] bool contains(ValueId value) const noexcept;
     [[nodiscard]] const ValueType* type_of(ValueId value) const noexcept;
